@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1e1b18">
+<title>Куки Кликер</title>
+<style>
+  :root {
+    --bg: #1e1b18;
+    --card: #2c2622;
+    --card-hover: #38302b;
+    --accent: #f59e0b;
+    --accent-dark: #b45309;
+    --prestige: #38bdf8;
+    --text: #fef3c7;
+    --muted: #a8a29e;
+    --green: #4ade80;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+  }
+  header {
+    text-align: center; padding: 12px 10px 8px;
+    background: linear-gradient(180deg, #29221d 0%, var(--bg) 100%);
+    border-bottom: 1px solid #3a312b;
+  }
+  .cookies-count { font-size: 28px; font-weight: 800; color: #fff; }
+  .cps-info { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .prestige-badge {
+    display: inline-block; margin-top: 4px; font-size: 12px;
+    background: rgba(56, 189, 248, 0.15); color: var(--prestige);
+    padding: 2px 8px; border-radius: 12px; font-weight: 600;
+  }
+
+  .cookie-zone {
+    flex: 0 0 210px; display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+  .cookie-btn {
+    width: 155px; height: 155px; border-radius: 50%; border: none;
+    background: radial-gradient(circle at 35% 35%, #e69d45, #b86b24 70%, #8a4b14);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5), inset 0 -6px 12px rgba(0,0,0,0.4);
+    position: relative; cursor: pointer; transition: transform 0.06s ease;
+  }
+  .cookie-btn:active { transform: scale(0.92); }
+  .chip {
+    position: absolute; background: #3b1e08; border-radius: 50%;
+    box-shadow: inset 0 2px 3px rgba(0,0,0,0.6);
+  }
+
+  .float-num {
+    position: absolute; font-weight: 800; font-size: 18px; color: #fff;
+    pointer-events: none; text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+    animation: floatUp 0.8s ease-out forwards;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-65px) scale(1.15); }
+  }
+
+  .tabs {
+    display: flex; background: #161311; border-top: 1px solid #3a312b; border-bottom: 1px solid #3a312b;
+  }
+  .tab {
+    flex: 1; padding: 11px 4px; text-align: center; font-size: 13px; font-weight: 700;
+    color: var(--muted); border: none; background: none; cursor: pointer;
+  }
+  .tab.active { color: var(--accent); border-bottom: 3px solid var(--accent); background: #221d19; }
+  .tab[data-tab="prestige"].active { color: var(--prestige); border-bottom-color: var(--prestige); }
+
+  .content { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .item {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--card); padding: 11px 12px; border-radius: 12px;
+    border: 1px solid #3d342e; cursor: pointer; transition: 0.1s;
+  }
+  .item.disabled { opacity: 0.45; }
+  .item:not(.disabled):active { transform: scale(0.98); background: var(--card-hover); }
+  .item-left { display: flex; align-items: center; gap: 10px; }
+  .item-icon { font-size: 26px; width: 34px; text-align: center; }
+  .item-title { font-weight: 700; font-size: 15px; }
+  .item-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .item-right { text-align: right; }
+  .item-cost { font-weight: 700; font-size: 14px; color: var(--green); }
+  .item.disabled .item-cost { color: #f87171; }
+  .item-count { font-size: 18px; font-weight: 800; color: var(--accent); }
+
+  .prestige-box {
+    background: var(--card); border: 1px solid #2c4a5e; border-radius: 14px;
+    padding: 16px; text-align: center;
+  }
+  .prestige-title { font-size: 18px; font-weight: 800; color: var(--prestige); margin-bottom: 8px; }
+  .prestige-text { font-size: 13px; color: var(--muted); line-height: 1.45; margin-bottom: 12px; }
+  .prestige-gain { font-size: 15px; color: #fff; margin-bottom: 4px; }
+  .prestige-btn {
+    margin-top: 10px; width: 100%; padding: 13px; border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 800; background: var(--prestige); color: #082f49;
+    cursor: pointer;
+  }
+  .prestige-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .reset-btn {
+    margin-top: 14px; width: 100%; padding: 10px; border: 1px solid #7f1d1d;
+    border-radius: 10px; font-size: 13px; font-weight: 600;
+    background: rgba(127, 29, 29, 0.25); color: #fca5a5; cursor: pointer;
+  }
+  .toast {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    background: #14532d; color: #dcfce7; padding: 10px 16px; border-radius: 20px;
+    font-size: 13px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+    z-index: 99; transition: opacity 0.4s; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="cookies-count" id="cookiesDisplay">0 печенек</div>
+  <div class="cps-info" id="cpsDisplay">в сек: 0 | за клик: 1</div>
+  <div class="prestige-badge" id="prestigeBadge">✨ Небесные чипсы: 0 (+0%)</div>
+</header>
+
+<div class="cookie-zone" id="cookieZone">
+  <button class="cookie-btn" id="cookieBtn" aria-label="Печенька">
+    <div class="chip" style="width:18px;height:18px;top:28px;left:42px;"></div>
+    <div class="chip" style="width:22px;height:22px;top:45px;right:32px;"></div>
+    <div class="chip" style="width:16px;height:16px;bottom:38px;left:35px;"></div>
+    <div class="chip" style="width:20px;height:20px;bottom:28px;right:45px;"></div>
+    <div class="chip" style="width:15px;height:15px;top:72px;left:72px;"></div>
+    <div class="chip" style="width:14px;height:14px;top:22px;left:85px;"></div>
+  </button>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="buildings">🏭 Постройки</button>
+  <button class="tab" data-tab="cursor">👆 Курсор</button>
+  <button class="tab" data-tab="prestige">✨ Престиж</button>
+</div>
+
+<div class="content" id="listContainer"></div>
+
+<script>
+const BUILDINGS_DEF = [
+  { id: 'auto', name: 'Автокликер', icon: '🖱️', baseCost: 15, cps: 0.5 },
+  { id: 'grandma', name: 'Бабуля', icon: '👵', baseCost: 100, cps: 4 },
+  { id: 'farm', name: 'Ферма печенья', icon: '🌾', baseCost: 1100, cps: 32 },
+  { id: 'mine', name: 'Шоколадная шахта', icon: '⛏️', baseCost: 12000, cps: 260 },
+  { id: 'factory', name: 'Кондитерская фабрика', icon: '🏭', baseCost: 130000, cps: 1400 },
+  { id: 'bank', name: 'Печеньковый банк', icon: '🏦', baseCost: 1400000, cps: 7800 },
+  { id: 'temple', name: 'Храм Сладостей', icon: '🏛️', baseCost: 20000000, cps: 44000 },
+  { id: 'wizard', name: 'Башня магов', icon: '🧙‍♂️', baseCost: 330000000, cps: 260000 }
+];
+
+const CURSOR_DEF = [
+  { id: 'c_power', name: 'Усиленный палец', icon: '💪', baseCost: 50, mult: 1.55, desc: '+1 к базовой силе клика' },
+  { id: 'c_double', name: 'Двойной тап', icon: '✌️', baseCost: 500, mult: 2.2, desc: '+5 к базовой силе клика' },
+  { id: 'c_cps_pct', name: 'Синхронизация', icon: '⚡', baseCost: 2500, mult: 2.6, desc: '+1% от общего дохода/сек к клику' },
+  { id: 'c_crit', name: 'Удачный клик', icon: '🍀', baseCost: 5000, mult: 2.4, desc: '+4% шанс крита (x5) при клике' }
+];
+
+let state = {
+  cookies: 0,
+  totalBaked: 0,
+  chips: 0,
+  buildings: {},
+  cursor: {},
+  lastSave: Date.now()
+};
+
+let currentTab = 'buildings';
+
+function loadGame() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('cookie_mobile_save'));
+    if (saved) {
+      state = { ...state, ...saved };
+      const now = Date.now();
+      const diffSec = Math.min((now - (state.lastSave || now)) / 1000, 8 * 3600);
+      const cps = getCPS();
+      if (diffSec > 10 && cps > 0) {
+        const earned = cps * diffSec * 0.5;
+        state.cookies += earned;
+        state.totalBaked += earned;
+        showToast('Офлайн-доход: +' + fmt(earned) + ' 🍪');
+      }
+    }
+  } catch (e) {}
+}
+
+function saveGame() {
+  state.lastSave = Date.now();
+  try {
+    localStorage.setItem('cookie_mobile_save', JSON.stringify(state));
+  } catch (e) {}
+}
+
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 400); }, 3200);
+}
+
+function fmt(n) {
+  if (n < 1000) return Math.floor(n).toLocaleString('ru-RU');
+  const units = ['тыс.', 'млн', 'млрд', 'трлн', 'квдрлн', 'квинтлн'];
+  let u = -1;
+  while (n >= 1000 && u < units.length - 1) { n /= 1000; u++; }
+  return n.toFixed(2).replace('.', ',') + ' ' + units[u];
+}
+
+function getPrestigeMult() {
+  return 1 + state.chips * 0.05;
+}
+
+function getCPS() {
+  let base = 0;
+  for (const b of BUILDINGS_DEF) {
+    base += (state.buildings[b.id] || 0) * b.cps;
+  }
+  return base * getPrestigeMult();
+}
+
+function getClickPower() {
+  const p1 = state.cursor['c_power'] || 0;
+  const p2 = state.cursor['c_double'] || 0;
+  const pct = state.cursor['c_cps_pct'] || 0;
+  const baseClick = (1 + p1 * 1 + p2 * 5) * getPrestigeMult();
+  const cpsBonus = getCPS() * (pct * 0.01);
+  return baseClick + cpsBonus;
+}
+
+function getBuildingCost(b) {
+  const count = state.buildings[b.id] || 0;
+  return Math.floor(b.baseCost * Math.pow(1.15, count));
+}
+
+function getCursorCost(c) {
+  const count = state.cursor[c.id] || 0;
+  return Math.floor(c.baseCost * Math.pow(c.mult, count));
+}
+
+function getPendingChips() {
+  const totalPossible = Math.floor(Math.cbrt(state.totalBaked / 1e6));
+  return Math.max(0, totalPossible - state.chips);
+}
+
+document.getElementById('cookieBtn').addEventListener('pointerdown', (e) => {
+  let gain = getClickPower();
+  const critLvl = state.cursor['c_crit'] || 0;
+  const isCrit = Math.random() < Math.min(0.6, critLvl * 0.04);
+  if (isCrit) gain *= 5;
+
+  state.cookies += gain;
+  state.totalBaked += gain;
+
+  const zone = document.getElementById('cookieZone');
+  const rect = zone.getBoundingClientRect();
+  const f = document.createElement('div');
+  f.className = 'float-num';
+  f.textContent = (isCrit ? '💥 +' : '+') + fmt(gain);
+  if (isCrit) f.style.color = '#facc15';
+  f.style.left = (e.clientX - rect.left - 25) + 'px';
+  f.style.top = (e.clientY - rect.top - 20) + 'px';
+  zone.appendChild(f);
+  setTimeout(() => f.remove(), 800);
+
+  updateUI();
+});
+
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    currentTab = btn.dataset.tab;
+    renderList();
+  });
+});
+
+function renderList() {
+  const container = document.getElementById('listContainer');
+  container.innerHTML = '';
+
+  if (currentTab === 'buildings') {
+    BUILDINGS_DEF.forEach(b => {
+      const cost = getBuildingCost(b);
+      const count = state.buildings[b.id] || 0;
+      const div = document.createElement('div');
+      div.className = 'item' + (state.cookies < cost ? ' disabled' : '');
+      div.dataset.cost = cost;
+      div.innerHTML = `
+        <div class="item-left">
+          <div class="item-icon">${b.icon}</div>
+          <div>
+            <div class="item-title">${b.name}</div>
+            <div class="item-desc">+${fmt(b.cps * getPrestigeMult())} / сек</div>
+          </div>
+        </div>
+        <div class="item-right">
+          <div class="item-count">${count}</div>
+          <div class="item-cost">🍪 ${fmt(cost)}</div>
+        </div>`;
+      div.onclick = () => {
+        const c = getBuildingCost(b);
+        if (state.cookies >= c) {
+          state.cookies -= c;
+          state.buildings[b.id] = (state.buildings[b.id] || 0) + 1;
+          renderList();
+          updateUI();
+        }
+      };
+      container.appendChild(div);
+    });
+  } else if (currentTab === 'cursor') {
+    CURSOR_DEF.forEach(c => {
+      const cost = getCursorCost(c);
+      const count = state.cursor[c.id] || 0;
+      const maxed = c.id === 'c_crit' && count >= 15;
+      const div = document.createElement('div');
+      div.className = 'item' + ((state.cookies < cost || maxed) ? ' disabled' : '');
+      div.dataset.cost = maxed ? Infinity : cost;
+      div.innerHTML = `
+        <div class="item-left">
+          <div class="item-icon">${c.icon}</div>
+          <div>
+            <div class="item-title">${c.name}</div>
+            <div class="item-desc">${c.desc}</div>
+          </div>
+        </div>
+        <div class="item-right">
+          <div class="item-count">Ур. ${count}${c.id === 'c_crit' ? '/15' : ''}</div>
+          <div class="item-cost">${maxed ? 'МАКС.' : '🍪 ' + fmt(cost)}</div>
+        </div>`;
+      div.onclick = () => {
+        if (maxed) return;
+        const price = getCursorCost(c);
+        if (state.cookies >= price) {
+          state.cookies -= price;
+          state.cursor[c.id] = (state.cursor[c.id] || 0) + 1;
+          renderList();
+          updateUI();
+        }
+      };
+      container.appendChild(div);
+    });
+  } else if (currentTab === 'prestige') {
+    const pending = getPendingChips();
+    const box = document.createElement('div');
+    box.className = 'prestige-box';
+    box.innerHTML = `
+      <div class="prestige-title">✨ Перерождение</div>
+      <div class="prestige-text">
+        Сбросьте текущие печеньки и постройки, чтобы получить <b>Небесные чипсы</b>.<br>
+        Каждый чипс даёт постоянный бонус <b>+5%</b> ко всему доходу.
+      </div>
+      <div class="prestige-gain">Доступно при сбросе: <b>+${fmt(pending)} чипсов</b></div>
+      <button class="prestige-btn" id="doPrestige" ${pending <= 0 ? 'disabled' : ''}>
+        Переродиться (+${pending * 5}% к доходу)
+      </button>
+      <button class="reset-btn" id="resetAll">Полный сброс сохранения</button>
+    `;
+    container.appendChild(box);
+
+    document.getElementById('doPrestige').onclick = () => {
+      const gain = getPendingChips();
+      if (gain <= 0) return;
+      state.chips += gain;
+      state.cookies = 0;
+      state.buildings = {};
+      state.cursor = {};
+      saveGame();
+      renderList();
+      updateUI();
+      showToast('✨ Получено ' + gain + ' небесных чипсов!');
+    };
+
+    document.getElementById('resetAll').onclick = () => {
+      if (confirm('Точно удалить весь прогресс навсегда?')) {
+        localStorage.removeItem('cookie_mobile_save');
+        location.reload();
+      }
+    };
+  }
+}
+
+function updateUI() {
+  document.getElementById('cookiesDisplay').textContent = fmt(state.cookies) + ' печенек';
+  document.getElementById('cpsDisplay').textContent = 'в сек: ' + fmt(getCPS()) + ' | за клик: ' + fmt(getClickPower());
+  document.getElementById('prestigeBadge').textContent = '✨ Небесные чипсы: ' + fmt(state.chips) + ' (+' + (state.chips * 5) + '%)';
+
+  document.querySelectorAll('.item').forEach(el => {
+    const cost = Number(el.dataset.cost);
+    if (state.cookies >= cost) el.classList.remove('disabled');
+    else el.classList.add('disabled');
+  });
+}
+
+loadGame();
+renderList();
+updateUI();
+
+setInterval(() => {
+  const cps = getCPS();
+  if (cps > 0) {
+    const tick = cps / 10;
+    state.cookies += tick;
+    state.totalBaked += tick;
+    updateUI();
+  }
+}, 100);
+
+setInterval(saveGame, 5000);
+window.addEventListener('beforeunload', saveGame);
+</script>
+</body>
+</html>
